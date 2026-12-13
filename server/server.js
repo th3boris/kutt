@@ -71,6 +71,12 @@ utils.registerHandlebarsHelpers();
 // if is custom domain, redirect to the set homepage
 app.use(asyncHandler(links.redirectCustomDomainHomepage));
 
+// do not cache
+app.use((req, res, next) => {
+  res.set("Cache-Control", "private, no-store, no-cache, must-revalidate");
+  next();
+});
+
 // render html pages
 app.use("/", routes.render);
 

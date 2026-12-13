@@ -71,12 +71,34 @@ utils.registerHandlebarsHelpers();
 // if is custom domain, redirect to the set homepage
 app.use(asyncHandler(links.redirectCustomDomainHomepage));
 
+// homepage redirect
+const HOMEPAGE_REDIRECT = "https://dotorgstrategy.com";
+const rawLoginPath = (process.env.LOGIN_PATH || "").trim().replace(/^\/+|\/+$/g, "");
+const secretLoginPath = rawLoginPath ? `/${rawLoginPath}` : null;
+
 // do not cache
 app.use((req, res, next) => {
   res.set("Cache-Control", "private, no-store, no-cache, must-revalidate");
+
+  const redirectOut = () => {
+    if (req.headers["hx-request"]) {
+      return res.set("HX-Redirect", HOMEPAGE_REDIRECT).status(200).end();
+    }
+    return res.redirect(302, HOMEPAGE_REDIRECT);
+  };
+
+  if (secretLoginPath && req.method === "GET") {
+    const cleanPath = req.path.length > 1 ? req.path.replace(/\/+$/, "") : req.path;
+
+    if (cleanPath === secretLoginPath) {
+      req.url = "/login";
+    } else if (cleanPath === "/login" || (cleanPath === "/" && !req.cookies?.token)) {
+      return redirectOut();
+    }
+  }
+
   next();
 });
-
 // render html pages
 app.use("/", routes.render);
 
